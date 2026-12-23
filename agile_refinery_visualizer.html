@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agile Refinery Visualizer — INVEST & SPIDR</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            canvas: '#0b1220',
+            surface: '#0d1117',
+            panel: '#111827',
+            borderSubtle: '#21262d',
+            borderCrisp: '#30363d',
+            accentTeal: '#38bdf8',
+            accentEmerald: '#22c55e',
+            accentAmber: '#f59e0b',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom subtle grid background matching developer architecture tools */
+    .bg-grid-pattern {
+      background-color: #0b1220;
+      background-image:
+        linear-gradient(to right, rgba(48, 54, 61, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(48, 54, 61, 0.25) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+
+    /* Animated dashed connectors */
+    @keyframes dashFlow {
+      from {
+        stroke-dashoffset: 24;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .flow-line {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.2s linear infinite;
+      transition: opacity 0.35s ease, stroke-width 0.35s ease;
+    }
+
+    .flow-line-slow {
+      stroke-dasharray: 8 6;
+      animation: dashFlow 1.8s linear infinite;
+      transition: opacity 0.35s ease, stroke-width 0.35s ease;
+    }
+
+    /* Node interactive transitions */
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 0.35s ease, transform 0.25s ease, filter 0.35s ease;
+    }
+
+    .svg-node:hover rect.node-card {
+      stroke-opacity: 1;
+      filter: brightness(1.18);
+    }
+
+    .node-dimmed {
+      opacity: 0.28 !important;
+      filter: grayscale(0.4);
+    }
+
+    .node-active-teal rect.node-card {
+      stroke: #38bdf8 !important;
+      stroke-width: 2.2 !important;
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.45));
+    }
+
+    .node-active-emerald rect.node-card {
+      stroke: #22c55e !important;
+      stroke-width: 2.2 !important;
+      filter: drop-shadow(0 0 12px rgba(34, 197, 94, 0.45));
+    }
+
+    .node-active-amber rect.node-card {
+      stroke: #f59e0b !important;
+      stroke-width: 2.2 !important;
+      filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.45));
+    }
+
+    /* Subtle scrollbar for inspector */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1117;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #30363d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #484f58;
+    }
+
+    /* Fade-in animation for inspector updates */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-inspector {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-surface text-slate-200 font-sans antialiased overflow-x-hidden min-h-screen flex flex-col">
+
+  <!-- TOP HEADER BAR -->
+  <header class="sticky top-0 z-30 bg-[#0d1117]/90 backdrop-blur-md border-b border-borderCrisp px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <!-- Sleek Logo Icon -->
+      <div class="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-400/30 flex items-center justify-center shadow-[0_0_15px_rgba(56,189,248,0.18)]">
+        <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+          <polyline points="2 17 12 22 22 17"></polyline>
+          <polyline points="2 12 12 17 22 12"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base sm:text-lg font-semibold text-white tracking-tight">Agile Refinery Visualizer</h1>
+          <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-slate-800 text-slate-300 border border-borderCrisp">
+            v2.0
+          </span>
+        </div>
+        <p class="text-xs text-slate-400 font-mono">INVEST Quality Gate &amp; SPIDR Slicing Engine</p>
+      </div>
+    </div>
+
+    <!-- Header Step Badge & Controls -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div id="header-step-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/40 text-sky-300 text-xs font-mono">
+        <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+        <span>STEP 1 / 5 · INTAKE</span>
+      </div>
+      <button id="btn-reset-view" title="Reset Walkthrough" class="px-2.5 py-1.5 rounded-md bg-slate-800/80 hover:bg-slate-700/80 border border-borderCrisp text-xs font-mono text-slate-300 transition">
+        Reset
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN SPLIT LAYOUT -->
+  <main class="flex-1 flex flex-col lg:flex-row relative pb-24">
+
+    <!-- 1. LEFT/CENTER INTERACTIVE SVG CANVAS -->
+    <section class="flex-1 bg-grid-pattern relative flex flex-col min-h-[540px] lg:min-h-[calc(100vh-140px)] overflow-x-auto">
+      <!-- Canvas Toolbar Hint -->
+      <div class="flex items-center justify-between px-4 sm:px-6 pt-4 pb-1 text-[11px] font-mono text-slate-400">
+        <div class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Flow / INVEST</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Passes Gate</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Slice (SPIDR)</span>
+        </div>
+        <span class="hidden sm:inline text-slate-500">Click any node to inspect details</span>
+      </div>
+
+      <!-- Responsive SVG Container -->
+      <div class="flex-1 flex items-center justify-center p-2 sm:p-4">
+        <svg id="architecture-svg" viewBox="0 0 1000 660" class="w-full max-w-[1000px] h-auto select-none">
+          <defs>
+            <!-- Arrowhead Markers -->
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+            </marker>
+            <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#22c55e" />
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+            </marker>
+          </defs>
+
+          <!-- ==================== LAYER BACKDROP CONTAINERS ==================== -->
+          <!-- Layer 1 Backdrop -->
+          <g id="layer-bg-1" class="transition-opacity duration-300">
+            <rect x="60" y="20" width="880" height="106" rx="14" fill="#0d1117" fill-opacity="0.72" stroke="#21262d" stroke-width="1.5" />
+            <text x="80" y="42" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" letter-spacing="1">LAYER 1 · INTAKE</text>
+          </g>
+
+          <!-- Layer 2 Backdrop -->
+          <g id="layer-bg-2" class="transition-opacity duration-300">
+            <rect x="60" y="160" width="880" height="205" rx="14" fill="#0d1117" fill-opacity="0.72" stroke="#21262d" stroke-width="1.5" />
+            <text x="80" y="182" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" letter-spacing="1">LAYER 2 · INVEST QUALITY GATE</text>
+            <text x="920" y="182" text-anchor="end" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="10">6-POINT READINESS CHECK</text>
+          </g>
+
+          <!-- Layer 3 Backdrop -->
+          <g id="layer-bg-3" class="transition-opacity duration-300">
+            <rect x="60" y="410" width="880" height="225" rx="14" fill="#0d1117" fill-opacity="0.72" stroke="#21262d" stroke-width="1.5" />
+            <text x="80" y="432" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" letter-spacing="1">LAYER 3 · OUTCOME &amp; SLICING ENGINE (SPIDR)</text>
+          </g>
+
+          <!-- ==================== CONNECTING ANIMATED SVG PATHS ==================== -->
+          <!-- Layer 1 -> Layer 2 -->
+          <path id="edge-intake-invest" d="M 500 108 L 500 158" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrow-teal)" class="flow-line" />
+
+          <!-- Layer 2 -> Passes INVEST (Emerald Green Branch) -->
+          <path id="edge-invest-pass" d="M 730 365 L 730 390 Q 730 400 740 400 L 795 400 Q 805 400 805 410 L 805 455" fill="none" stroke="#22c55e" stroke-width="2.5" marker-end="url(#arrow-emerald)" class="flow-line" />
+
+          <!-- Layer 2 -> Fails Small/Estimable (Amber Branch to SPIDR Hub) -->
+          <path id="edge-invest-fail" d="M 355 365 L 355 455" fill="none" stroke="#f59e0b" stroke-width="2.5" marker-end="url(#arrow-amber)" class="flow-line" />
+
+          <!-- Fan-out lines inside Layer 3 from SPIDR Header to 5 SPIDR Nodes -->
+          <g id="edges-spidr-fanout">
+            <path d="M 355 505 L 355 520 L 145 520 L 145 535" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-opacity="0.7" class="flow-line-slow" />
+            <path d="M 355 505 L 355 520 L 250 520 L 250 535" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-opacity="0.7" class="flow-line-slow" />
+            <path d="M 355 505 L 355 535" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-opacity="0.7" class="flow-line-slow" />
+            <path d="M 355 505 L 355 520 L 460 520 L 460 535" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-opacity="0.7" class="flow-line-slow" />
+            <path d="M 355 505 L 355 520 L 565 520 L 565 535" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-opacity="0.7" class="flow-line-slow" />
+          </g>
+
+          <!-- Teal Curved Loop-Back Arrow from SPIDR back to Layer 2 -->
+          <g id="edge-loopback-group">
+            <path id="edge-loopback" d="M 92 578 L 36 578 Q 22 578 22 564 L 22 276 Q 22 262 36 262 L 58 262" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow-teal)" class="flow-line" />
+            <!-- Pill label on loop-back line -->
+            <g transform="translate(8, 395)">
+              <rect x="0" y="0" width="28" height="90" rx="14" fill="#0b1220" stroke="#38bdf8" stroke-width="1.2" />
+              <text x="14" y="45" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" text-anchor="middle" transform="rotate(-90, 14, 45)">5. LOOP BACK</text>
+            </g>
+          </g>
+
+          <!-- ==================== LAYER 1 NODE ==================== -->
+          <g id="node-intake" class="svg-node" data-node="intake">
+            <rect class="node-card" x="300" y="54" width="400" height="54" rx="10" fill="#161b22" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5" />
+            <circle cx="326" cy="81" r="13" fill="#0ea5e9" fill-opacity="0.15" />
+            <text x="326" y="85" text-anchor="middle" fill="#38bdf8" font-size="14">📥</text>
+            <text x="352" y="77" fill="#f8fafc" font-size="14" font-weight="600">Raw Epics &amp; Stories</text>
+            <text x="352" y="95" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="10.5">Large, unrefined backlog items entering refinery</text>
+          </g>
+
+          <!-- ==================== LAYER 2: 6 INVEST NODES ==================== -->
+          <!-- Row 1 -->
+          <g id="node-independent" class="svg-node" data-node="independent">
+            <rect class="node-card" x="95" y="200" width="250" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+            <text x="115" y="226" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">I · INDEPENDENT</text>
+            <text x="115" y="246" fill="#cbd5e1" font-size="11.5">Decoupled for focused dev</text>
+            <text x="115" y="259" fill="#64748b" font-size="10">No blockers on other stories</text>
+          </g>
+
+          <g id="node-negotiable" class="svg-node" data-node="negotiable">
+            <rect class="node-card" x="375" y="200" width="250" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+            <text x="395" y="226" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">N · NEGOTIABLE</text>
+            <text x="395" y="246" fill="#cbd5e1" font-size="11.5">Open for discussion</text>
+            <text x="395" y="259" fill="#64748b" font-size="10">Conversation over rigid contract</text>
+          </g>
+
+          <g id="node-valuable" class="svg-node" data-node="valuable">
+            <rect class="node-card" x="655" y="200" width="250" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+            <text x="675" y="226" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">V · VALUABLE</text>
+            <text x="675" y="246" fill="#cbd5e1" font-size="11.5">Direct business/user value</text>
+            <text x="675" y="259" fill="#64748b" font-size="10">Solves a real problem</text>
+          </g>
+
+          <!-- Row 2 -->
+          <g id="node-estimable" class="svg-node" data-node="estimable">
+            <rect class="node-card" x="95" y="282" width="250" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+            <text x="115" y="308" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">E · ESTIMABLE</text>
+            <text x="115" y="328" fill="#cbd5e1" font-size="11.5">Clear enough to size effort</text>
+            <text x="115" y="341" fill="#64748b" font-size="10">Low ambiguity &amp; unknowns</text>
+          </g>
+
+          <g id="node-small" class="svg-node" data-node="small">
+            <rect class="node-card" x="375" y="282" width="250" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+            <text x="395" y="308" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">S · SMALL</text>
+            <text x="395" y="328" fill="#cbd5e1" font-size="11.5">Fits within a single sprint</text>
+            <text x="395" y="341" fill="#64748b" font-size="10">Fast feedback &amp; low risk</text>
+          </g>
+
+          <g id="node-testable" class="svg-node" data-node="testable">
+            <rect class="node-card" x="655" y="282" width="250" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
+            <text x="675" y="308" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">T · TESTABLE</text>
+            <text x="675" y="328" fill="#cbd5e1" font-size="11.5">Unambiguous acceptance</text>
+            <text x="675" y="341" fill="#64748b" font-size="10">Clear pass/fail criteria</text>
+          </g>
+
+          <!-- ==================== LAYER 3: GREEN PASSES BRANCH ==================== -->
+          <g id="node-passes" class="svg-node" data-node="passes">
+            <rect class="node-card" x="675" y="458" width="245" height="118" rx="12" fill="#0f2419" stroke="#22c55e" stroke-opacity="0.7" stroke-width="1.8" />
+            <rect x="692" y="474" width="128" height="22" rx="11" fill="#22c55e" fill-opacity="0.18" />
+            <text x="703" y="489" fill="#4ade80" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">✓ PASSES INVEST</text>
+            <text x="692" y="520" fill="#f8fafc" font-size="15" font-weight="600">Ready for Sprint</text>
+            <text x="692" y="538" fill="#f8fafc" font-size="15" font-weight="600">Planning</text>
+            <text x="692" y="559" fill="#86efac" font-family="JetBrains Mono, monospace" font-size="10">Small, valuable &amp; clear</text>
+          </g>
+
+          <!-- ==================== LAYER 3: AMBER SPIDR BRANCH ==================== -->
+          <!-- Fails Header Pill -->
+          <g id="node-spidr-hub" class="svg-node" data-node="spidr">
+            <rect class="node-card" x="180" y="458" width="350" height="46" rx="10" fill="#271a0c" stroke="#f59e0b" stroke-opacity="0.8" stroke-width="1.6" />
+            <text x="355" y="479" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">⚠ FAILS “SMALL” OR “ESTIMABLE”</text>
+            <text x="355" y="495" text-anchor="middle" fill="#fcd34d" font-size="10.5">Decompose using the SPIDR Slicing Engine</text>
+          </g>
+
+          <!-- 5 SPIDR Nodes -->
+          <g id="node-spikes" class="svg-node" data-node="spikes">
+            <rect class="node-card" x="95" y="536" width="98" height="82" rx="9" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.4" />
+            <text x="144" y="560" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">S</text>
+            <text x="144" y="580" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">Spikes</text>
+            <text x="144" y="598" text-anchor="middle" fill="#94a3b8" font-size="9.5">Investigate</text>
+          </g>
+
+          <g id="node-paths" class="svg-node" data-node="paths">
+            <rect class="node-card" x="201" y="536" width="98" height="82" rx="9" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.4" />
+            <text x="250" y="560" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">P</text>
+            <text x="250" y="580" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">Paths</text>
+            <text x="250" y="598" text-anchor="middle" fill="#94a3b8" font-size="9.5">Segment</text>
+          </g>
+
+          <g id="node-interfaces" class="svg-node" data-node="interfaces">
+            <rect class="node-card" x="307" y="536" width="98" height="82" rx="9" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.4" />
+            <text x="356" y="560" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">I</text>
+            <text x="356" y="580" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">Interfaces</text>
+            <text x="356" y="598" text-anchor="middle" fill="#94a3b8" font-size="9.5">Layer</text>
+          </g>
+
+          <g id="node-data" class="svg-node" data-node="data">
+            <rect class="node-card" x="413" y="536" width="98" height="82" rx="9" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.4" />
+            <text x="462" y="560" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">D</text>
+            <text x="462" y="580" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">Data</text>
+            <text x="462" y="598" text-anchor="middle" fill="#94a3b8" font-size="9.5">Parse</text>
+          </g>
+
+          <g id="node-rules" class="svg-node" data-node="rules">
+            <rect class="node-card" x="519" y="536" width="98" height="82" rx="9" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.4" />
+            <text x="568" y="560" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">R</text>
+            <text x="568" y="580" text-anchor="middle" fill="#f8fafc" font-size="11.5" font-weight="600">Rules</text>
+            <text x="568" y="598" text-anchor="middle" fill="#94a3b8" font-size="9.5">Apply Rules</text>
+          </g>
+
+          <!-- Loop Back Node Indicator (clickable) -->
+          <g id="node-loopback" class="svg-node" data-node="loopback" class="opacity-90">
+            <rect class="node-card" x="95" y="458" width="66" height="46" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1.2" />
+            <text x="128" y="479" text-anchor="middle" fill="#38bdf8" font-size="13">↻</text>
+            <text x="128" y="495" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="8.5">RE-CHECK</text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. RIGHT SIDE DETAIL INSPECTOR PANEL -->
+    <aside class="w-full lg:w-[390px] xl:w-[420px] bg-surface border-t lg:border-t-0 lg:border-l border-borderCrisp flex flex-col shrink-0">
+      <div class="px-5 py-3.5 border-b border-borderSubtle flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+          </svg>
+          <span class="text-xs font-mono uppercase tracking-wider text-slate-400">Node Inspector</span>
+        </div>
+        <span id="inspector-id-tag" class="text-[11px] font-mono text-slate-500">node::intake</span>
+      </div>
+
+      <!-- Dynamic Inspector Body -->
+      <div id="inspector-content" class="p-5 flex-1 overflow-y-auto space-y-5">
+        <!-- Populated by JavaScript -->
+      </div>
+    </aside>
+  </main>
+
+  <!-- 3. BOTTOM FLOATING WALKTHROUGH CONTROL BAR -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-[760px]">
+    <div class="bg-[#0d1117]/95 backdrop-blur-xl border border-borderCrisp rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.65)] px-3 sm:px-4 py-3 flex flex-col gap-2.5">
+      <!-- Progress Bar -->
+      <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+        <div id="walkthrough-progress" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 transition-all duration-500 ease-out" style="width: 20%;"></div>
+      </div>
+
+      <!-- Controls Row -->
+      <div class="flex items-center justify-between gap-2 sm:gap-4">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Previous Button -->
+          <button id="btn-prev" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-borderCrisp transition flex items-center gap-1">
+            <span>←</span>
+            <span class="hidden sm:inline">Prev</span>
+          </button>
+
+          <!-- Play / Pause Button -->
+          <button id="btn-play" class="px-3 sm:px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold transition flex items-center gap-1.5 shadow-[0_0_12px_rgba(56,189,248,0.35)]">
+            <span id="play-icon">▶</span>
+            <span id="play-label">Play</span>
+          </button>
+
+          <!-- Next Button -->
+          <button id="btn-next" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-borderCrisp transition flex items-center gap-1">
+            <span class="hidden sm:inline">Next</span>
+            <span>→</span>
+          </button>
+        </div>
+
+        <!-- Step Label -->
+        <div class="flex-1 text-right truncate">
+          <span id="step-counter-text" class="text-xs font-mono text-slate-300">Step 1 / 5: Intake — Large Unrefined Stories</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    // Complete dataset for every node in the architecture graph
+    const nodeData = {
+      intake: {
+        id: 'node::intake',
+        badge: 'LAYER 1 · INTAKE',
+        badgeColor: 'sky',
+        title: 'Raw Epics & Stories',
+        definition: 'Large, unrefined epics or vague feature requests entering the backlog refinery. They are usually too big or ambiguous to estimate accurately or deliver inside a single sprint.',
+        before: 'EPIC: "Build a complete checkout, payment, and invoicing system for global customers."',
+        after: 'Status: Needs INVEST evaluation before entering Sprint Planning.',
+        tip: 'Never drag an unrefined Epic directly into Sprint Planning. Treat intake as raw material waiting to be refined.'
+      },
+      independent: {
+        id: 'node::invest.independent',
+        badge: 'INVEST · I',
+        badgeColor: 'sky',
+        title: 'Independent',
+        definition: 'The story should be self-contained and decoupled from other stories so developers can build, test, and ship it in any order without waiting on blockers.',
+        before: 'Story A (Build API) must wait for Story B (Build UI) to be tested.',
+        after: 'Vertical Slice: User can submit a basic payment form end-to-end (UI + API + DB).',
+        tip: 'Avoid horizontal slicing (splitting strictly into frontend vs. backend tickets).'
+      },
+      negotiable: {
+        id: 'node::invest.negotiable',
+        badge: 'INVEST · N',
+        badgeColor: 'sky',
+        title: 'Negotiable',
+        definition: 'A user story is not a rigid specification contract—it is a placeholder for a collaborative conversation between Product, Design, and Engineering.',
+        before: '"Must use a 3-step modal with blue buttons and custom Redis cache."',
+        after: '"As a buyer, I want to save my shipping address so checkout is faster next time."',
+        tip: 'Focus on the user outcome and constraints, leaving room to negotiate the simplest solution.'
+      },
+      valuable: {
+        id: 'node::invest.valuable',
+        badge: 'INVEST · V',
+        badgeColor: 'sky',
+        title: 'Valuable',
+        definition: 'Every story must deliver direct, recognizable value to the user, customer, or business—not just technical busywork.',
+        before: '"Refactor UserAddress table schema."',
+        after: '"Support international postal codes so EU customers can complete checkout."',
+        tip: 'If you cannot explain who benefits when the story ships, reframe it or cut it.'
+      },
+      estimable: {
+        id: 'node::invest.estimable',
+        badge: 'INVEST · E',
+        badgeColor: 'sky',
+        title: 'Estimable',
+        definition: 'The team understands the scope well enough to estimate effort, complexity, and risk with reasonable confidence.',
+        before: '"Integrate with the new enterprise ERP system." (Unknown APIs)',
+        after: '"Time-boxed Spike: Review ERP auth docs & build a 1-endpoint proof of concept."',
+        tip: 'If a story feels impossible to estimate, it is usually missing clarity—use a SPIDR Spike.'
+      },
+      small: {
+        id: 'node::invest.small',
+        badge: 'INVEST · S',
+        badgeColor: 'sky',
+        title: 'Small',
+        definition: 'Sized to fit comfortably within a single sprint (ideally 1–3 days of work) so the team gets fast feedback and reduces carryover risk.',
+        before: '"Build full search with filters, fuzzy matching, analytics, and saved searches."',
+        after: '"Users can search products by exact keyword match."',
+        tip: 'Small stories flow smoothly through code review and QA, eliminating end-of-sprint bottlenecks.'
+      },
+      testable: {
+        id: 'node::invest.testable',
+        badge: 'INVEST · T',
+        badgeColor: 'sky',
+        title: 'Testable',
+        definition: 'Includes clear, unambiguous acceptance criteria so both developers and QA know exactly what “done” looks like.',
+        before: '"The checkout page should load quickly and feel intuitive."',
+        after: '"Given a valid card, checkout completes in < 2s and displays an order confirmation ID."',
+        tip: 'Write acceptance criteria using Given / When / Then to remove subjective guesswork.'
+      },
+      passes: {
+        id: 'node::outcome.pass',
+        badge: 'LAYER 3 · GREEN LIGHT',
+        badgeColor: 'emerald',
+        title: 'Passes INVEST — Ready for Sprint Planning',
+        definition: 'The story has passed all six quality gate checks. It is small, valuable, estimable, and unambiguously testable—ready to be pulled into a sprint.',
+        before: 'Vague multi-sprint Epic stuck in backlog.',
+        after: '✓ Small, prioritized, estimated story with clear Given/When/Then criteria.',
+        tip: 'Aim to have 1–2 sprints worth of "Ready" stories refined before Sprint Planning begins.'
+      },
+      spidr: {
+        id: 'node::spidr.hub',
+        badge: 'LAYER 3 · SLICING ENGINE',
+        badgeColor: 'amber',
+        title: 'Fails “Small” or “Estimable” — Use SPIDR',
+        definition: 'When a story is too large or too uncertain to pass INVEST, decompose it deliberately using Mike Cohn’s SPIDR slicing framework.',
+        before: '13-point story: "As a user, I can pay with any method and view my order history."',
+        after: 'Sliced into 5 focused, shippable 2–3 point stories using Paths, Data, and Rules.',
+        tip: 'Don’t slice arbitrarily. Pick the SPIDR tool that yields the fastest slice of user value.'
+      },
+      spikes: {
+        id: 'node::spidr.spikes',
+        badge: 'SPIDR · S',
+        badgeColor: 'amber',
+        title: 'Spikes (Investigate)',
+        definition: 'Use a time-boxed research or prototype task when technical uncertainty prevents the team from estimating the story.',
+        before: '"Implement real-time AI fraud detection during checkout."',
+        after: '"Spike (1 day): Benchmark 2 fraud APIs and document latency & pricing."',
+        tip: 'Cap every Spike with a strict time-box and a clear deliverable (a decision or prototype).'
+      },
+      paths: {
+        id: 'node::spidr.paths',
+        badge: 'SPIDR · P',
+        badgeColor: 'amber',
+        title: 'Paths (Segment)',
+        definition: 'Split a story by the different paths a user can take through a workflow (happy path first, alternate/edge paths next).',
+        before: '"User can pay using credit card, PayPal, Apple Pay, or gift card."',
+        after: 'Slice 1: Pay with credit card (happy path). Slice 2: Pay with PayPal.',
+        tip: 'Ship the primary 80% happy path first to validate value before building edge cases.'
+      },
+      interfaces: {
+        id: 'node::spidr.interfaces',
+        badge: 'SPIDR · I',
+        badgeColor: 'amber',
+        title: 'Interfaces (Layer)',
+        definition: 'Deliver the core feature on one interface or platform first (e.g., web or API), then add secondary UIs (mobile, admin portal).',
+        before: '"Build checkout experience for Web, iOS, and Android simultaneously."',
+        after: 'Slice 1: Responsive Web checkout. Slice 2: Native iOS checkout.',
+        tip: 'You can also start with a minimal plain UI and polish animations in a follow-up story.'
+      },
+      data: {
+        id: 'node::spidr.data',
+        badge: 'SPIDR · D',
+        badgeColor: 'amber',
+        title: 'Data (Parse)',
+        definition: 'Split the story by the types of data it accepts or displays—start with the simplest subset and expand.',
+        before: '"Import customer orders from CSV, JSON, XML, and Excel."',
+        after: 'Slice 1: Import standard CSV orders only. Slice 2: Add Excel support.',
+        tip: 'Great for reporting, search filters, imports, and multi-currency features.'
+      },
+      rules: {
+        id: 'node::spidr.rules',
+        badge: 'SPIDR · R',
+        badgeColor: 'amber',
+        title: 'Rules (Apply Rules)',
+        definition: 'Relax business rules, validations, or permission checks in the first slice, then layer them in sequentially.',
+        before: '"Checkout with promo codes, tax rules, regional restrictions, and fraud limits."',
+        after: 'Slice 1: Basic checkout (single flat tax). Slice 2: Add promo code validation.',
+        tip: 'Communicate clearly to stakeholders which rules are deferred to the next story.'
+      },
+      loopback: {
+        id: 'node::loopback',
+        badge: 'STEP 5 · LOOP BACK',
+        badgeColor: 'sky',
+        title: 'Re-check Resulting Stories Against INVEST',
+        definition: 'Every newly sliced story produced by the SPIDR engine loops right back into Layer 2 to be verified against all 6 INVEST criteria.',
+        before: 'Newly sliced child stories assumed to be ready.',
+        after: 'Verified small, valuable, estimable, and testable—now cleared for Sprint Planning.',
+        tip: 'Quality is a loop, not a one-time checkbox. Keep refining until every slice passes INVEST.'
+      }
+    };
+
+    // 5-Step Guided Walkthrough Definition
+    const walkthroughSteps = [
+      {
+        step: 1,
+        label: 'Step 1 / 5: Intake — Large Unrefined Stories',
+        badge: 'STEP 1 / 5 · INTAKE',
+        badgeClass: 'bg-sky-500/10 border-sky-400/40 text-sky-300',
+        activeNodes: ['intake'],
+        activeEdges: ['edge-intake-invest'],
+        color: 'teal',
+        inspectorKey: 'intake',
+        progress: 20
+      },
+      {
+        step: 2,
+        label: 'Step 2 / 5: INVEST Quality Gate — 6-Point Check',
+        badge: 'STEP 2 / 5 · INVEST',
+        badgeClass: 'bg-sky-500/10 border-sky-400/40 text-sky-300',
+        activeNodes: ['independent', 'negotiable', 'valuable', 'estimable', 'small', 'testable'],
+        activeEdges: ['edge-intake-invest'],
+        color: 'teal',
+        inspectorKey: 'valuable',
+        progress: 40
+      },
+      {
+        step: 3,
+        label: 'Step 3 / 5: Passes INVEST — Ready for Sprint Planning',
+        badge: 'STEP 3 / 5 · PASSES',
+        badgeClass: 'bg-emerald-500/10 border-emerald-400/40 text-emerald-300',
+        activeNodes: ['passes'],
+        activeEdges: ['edge-invest-pass'],
+        color: 'emerald',
+        inspectorKey: 'passes',
+        progress: 60
+      },
+      {
+        step: 4,
+        label: 'Step 4 / 5: Fails Small/Estimable — SPIDR Slicing Engine',
+        badge: 'STEP 4 / 5 · SPIDR',
+        badgeClass: 'bg-amber-500/10 border-amber-400/40 text-amber-300',
+        activeNodes: ['spidr-hub', 'spikes', 'paths', 'interfaces', 'data', 'rules'],
+        activeEdges: ['edge-invest-fail', 'edges-spidr-fanout'],
+        color: 'amber',
+        inspectorKey: 'spidr',
+        progress: 80
+      },
+      {
+        step: 5,
+        label: 'Step 5 / 5: Loop Back — Re-check Slices Against INVEST',
+        badge: 'STEP 5 / 5 · LOOP BACK',
+        badgeClass: 'bg-sky-500/10 border-sky-400/40 text-sky-300',
+        activeNodes: ['loopback', 'independent', 'negotiable', 'valuable', 'estimable', 'small', 'testable'],
+        activeEdges: ['edge-loopback-group'],
+        color: 'teal',
+        inspectorKey: 'loopback',
+        progress: 100
+      }
+    ];
+
+    let currentStepIndex = 0;
+    let isPlaying = false;
+    let playInterval = null;
+
+    // Helper: Get color classes for badge
+    function getBadgeClasses(color) {
+      if (color === 'emerald') {
+        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+      }
+      if (color === 'amber') {
+        return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+      }
+      return 'bg-sky-500/15 text-sky-300 border-sky-500/40';
+    }
+
+    // Render right-side Inspector Panel
+    function renderInspector(nodeKey) {
+      const data = nodeData[nodeKey];
+      if (!data) return;
+
+      document.getElementById('inspector-id-tag').textContent = data.id;
+
+      const container = document.getElementById('inspector-content');
+      container.innerHTML = `
+        <div class="animate-inspector space-y-5">
+          <div>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border ${getBadgeClasses(data.badgeColor)}">
+              ${data.badge}
+            </span>
+            <h2 class="mt-2.5 text-xl font-bold text-white tracking-tight">${data.title}</h2>
+            <p class="mt-2 text-sm text-slate-300 leading-relaxed">${data.definition}</p>
+          </div>
+
+          <!-- Before -> After Diff View -->
+          <div class="rounded-xl border border-borderCrisp overflow-hidden bg-[#0b1220]">
+            <div class="px-3.5 py-2 border-b border-borderSubtle bg-[#111827] flex items-center justify-between">
+              <span class="text-[11px] font-mono text-slate-400">example.diff</span>
+              <span class="text-[10px] font-mono text-slate-500">BEFORE → AFTER</span>
+            </div>
+            <div class="p-3.5 space-y-2.5 font-mono text-xs leading-relaxed">
+              <div class="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-200 flex gap-2">
+                <span class="text-rose-400 font-bold select-none">-</span>
+                <span>${data.before}</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-200 flex gap-2">
+                <span class="text-emerald-400 font-bold select-none">+</span>
+                <span>${data.after}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Tip Box -->
+          <div class="p-3.5 rounded-xl bg-slate-800/50 border border-borderCrisp flex gap-3 items-start">
+            <span class="text-base leading-none mt-0.5">💡</span>
+            <div>
+              <h3 class="text-[11px] font-mono uppercase tracking-wider text-sky-400 font-semibold mb-1">Pro Tip</h3>
+              <p class="text-xs text-slate-300 leading-relaxed">${data.tip}</p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Highlight active nodes/edges for a walkthrough step
+    function applyWalkthroughStep(index) {
+      currentStepIndex = index;
+      const step = walkthroughSteps[index];
+
+      // Update Header Badge
+      const headerBadge = document.getElementById('header-step-badge');
+      headerBadge.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-mono ${step.badgeClass}`;
+      headerBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-current animate-pulse"></span><span>${step.badge}</span>`;
+
+      // Update Bottom Progress & Text
+      document.getElementById('walkthrough-progress').style.width = `${step.progress}%`;
+      document.getElementById('step-counter-text').textContent = step.label;
+
+      // Reset all SVG nodes
+      const allNodes = document.querySelectorAll('.svg-node');
+      allNodes.forEach(el => {
+        el.classList.remove('node-active-teal', 'node-active-emerald', 'node-active-amber', 'node-dimmed');
+        el.classList.add('node-dimmed');
+      });
+
+      // Highlight active nodes for this step
+      step.activeNodes.forEach(id => {
+        const el = document.getElementById(`node-${id}`);
+        if (el) {
+          el.classList.remove('node-dimmed');
+          el.classList.add(`node-active-${step.color}`);
+        }
+      });
+
+      // Update edges opacity
+      const edgeIds = ['edge-intake-invest', 'edge-invest-pass', 'edge-invest-fail', 'edges-spidr-fanout', 'edge-loopback-group'];
+      edgeIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          if (step.activeEdges.includes(id)) {
+            el.style.opacity = '1';
+          } else {
+            el.style.opacity = '0.22';
+          }
+        }
+      });
+
+      // Update Inspector
+      renderInspector(step.inspectorKey);
+    }
+
+    // Manual Node Click Interaction
+    function setupNodeClicks() {
+      const nodes = document.querySelectorAll('.svg-node');
+      nodes.forEach(node => {
+        node.addEventListener('click', () => {
+          stopAutoPlay();
+          const key = node.getAttribute('data-node');
+
+          // Remove dim from clicked node and highlight it cleanly
+          nodes.forEach(n => {
+            n.classList.remove('node-active-teal', 'node-active-emerald', 'node-active-amber');
+            n.classList.add('node-dimmed');
+          });
+          node.classList.remove('node-dimmed');
+
+          const color = nodeData[key]?.badgeColor === 'emerald'
+            ? 'emerald'
+            : nodeData[key]?.badgeColor === 'amber'
+              ? 'amber'
+              : 'teal';
+          node.classList.add(`node-active-${color}`);
+
+          // Restore edges subtly so graph remains readable
+          ['edge-intake-invest', 'edge-invest-pass', 'edge-invest-fail', 'edges-spidr-fanout', 'edge-loopback-group'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.style.opacity = '0.55';
+          });
+
+          renderInspector(key);
+        });
+      });
+    }
+
+    // Auto-play Controls
+    function startAutoPlay() {
+      isPlaying = true;
+      document.getElementById('play-icon').textContent = '⏸';
+      document.getElementById('play-label').textContent = 'Pause';
+      playInterval = setInterval(() => {
+        const nextIndex = (currentStepIndex + 1) % walkthroughSteps.length;
+        applyWalkthroughStep(nextIndex);
+      }, 3600);
+    }
+
+    function stopAutoPlay() {
+      isPlaying = false;
+      document.getElementById('play-icon').textContent = '▶';
+      document.getElementById('play-label').textContent = 'Play';
+      if (playInterval) {
+        clearInterval(playInterval);
+        playInterval = null;
+      }
+    }
+
+    // Wire up buttons
+    document.getElementById('btn-play').addEventListener('click', () => {
+      if (isPlaying) stopAutoPlay();
+      else startAutoPlay();
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      stopAutoPlay();
+      applyWalkthroughStep((currentStepIndex + 1) % walkthroughSteps.length);
+    });
+
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      stopAutoPlay();
+      applyWalkthroughStep((currentStepIndex - 1 + walkthroughSteps.length) % walkthroughSteps.length);
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      stopAutoPlay();
+      applyWalkthroughStep(0);
+    });
+
+    // Keyboard arrow shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') {
+        stopAutoPlay();
+        applyWalkthroughStep((currentStepIndex + 1) % walkthroughSteps.length);
+      } else if (e.key === 'ArrowLeft') {
+        stopAutoPlay();
+        applyWalkthroughStep((currentStepIndex - 1 + walkthroughSteps.length) % walkthroughSteps.length);
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        if (isPlaying) stopAutoPlay();
+        else startAutoPlay();
+      }
+    });
+
+    // Initialize App on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      setupNodeClicks();
+      applyWalkthroughStep(0);
+    });
+  </script>
+</body>
+</html>
