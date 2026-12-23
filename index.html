@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Agile Refinery Visualizer — INVEST & SPIDR</title>
+  <title>Agile Refinery Visualizer — INVEST, SPIDR & Governance</title>
   <!-- Load Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -29,6 +29,8 @@
             accentTeal: '#38bdf8',
             accentEmerald: '#22c55e',
             accentAmber: '#f59e0b',
+            accentPurple: '#a855f7',
+            accentRose: '#f43f5e',
           }
         }
       }
@@ -36,7 +38,6 @@
   </script>
 
   <style>
-    /* Custom subtle grid background matching developer architecture tools */
     .bg-grid-pattern {
       background-color: #0b1220;
       background-image:
@@ -45,14 +46,9 @@
       background-size: 32px 32px;
     }
 
-    /* Animated dashed connectors */
     @keyframes dashFlow {
-      from {
-        stroke-dashoffset: 24;
-      }
-      to {
-        stroke-dashoffset: 0;
-      }
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
     }
 
     .flow-line {
@@ -67,7 +63,6 @@
       transition: opacity 0.35s ease, stroke-width 0.35s ease;
     }
 
-    /* Node interactive transitions */
     .svg-node {
       cursor: pointer;
       transition: opacity 0.35s ease, transform 0.25s ease, filter 0.35s ease;
@@ -101,32 +96,20 @@
       filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.45));
     }
 
-    /* Subtle scrollbar for inspector */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0d1117;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #30363d;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #484f58;
+    .node-active-purple rect.node-card {
+      stroke: #a855f7 !important;
+      stroke-width: 2.2 !important;
+      filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.45));
     }
 
-    /* Fade-in animation for inspector updates */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1117; }
+    ::-webkit-scrollbar-thumb { background: #30363d; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
     @keyframes fadeSlideUp {
-      from {
-        opacity: 0;
-        transform: translateY(6px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .animate-inspector {
       animation: fadeSlideUp 0.28s ease-out forwards;
@@ -138,7 +121,6 @@
   <!-- TOP HEADER BAR -->
   <header class="sticky top-0 z-30 bg-[#0d1117]/90 backdrop-blur-md border-b border-borderCrisp px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3">
-      <!-- Sleek Logo Icon -->
       <div class="w-9 h-9 rounded-lg bg-sky-500/10 border border-sky-400/30 flex items-center justify-center shadow-[0_0_15px_rgba(56,189,248,0.18)]">
         <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
@@ -150,18 +132,17 @@
         <div class="flex items-center gap-2">
           <h1 class="text-base sm:text-lg font-semibold text-white tracking-tight">Agile Refinery Visualizer</h1>
           <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-medium bg-slate-800 text-slate-300 border border-borderCrisp">
-            v2.0
+            v2.1
           </span>
         </div>
-        <p class="text-xs text-slate-400 font-mono">INVEST Quality Gate &amp; SPIDR Slicing Engine</p>
+        <p class="text-xs text-slate-400 font-mono">INVEST Quality Gate, SPIDR Slicing &amp; Governance Shield</p>
       </div>
     </div>
 
-    <!-- Header Step Badge & Controls -->
     <div class="flex items-center gap-2 sm:gap-3">
       <div id="header-step-badge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/40 text-sky-300 text-xs font-mono">
         <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
-        <span>STEP 1 / 5 · INTAKE</span>
+        <span>STEP 1 / 6 · INTAKE</span>
       </div>
       <button id="btn-reset-view" title="Reset Walkthrough" class="px-2.5 py-1.5 rounded-md bg-slate-800/80 hover:bg-slate-700/80 border border-borderCrisp text-xs font-mono text-slate-300 transition">
         Reset
@@ -173,22 +154,22 @@
   <main class="flex-1 flex flex-col lg:flex-row relative pb-24">
 
     <!-- 1. LEFT/CENTER INTERACTIVE SVG CANVAS -->
-    <section class="flex-1 bg-grid-pattern relative flex flex-col min-h-[540px] lg:min-h-[calc(100vh-140px)] overflow-x-auto">
+    <section class="flex-1 bg-grid-pattern relative flex flex-col min-h-[600px] lg:min-h-[calc(100vh-140px)] overflow-x-auto">
       <!-- Canvas Toolbar Hint -->
-      <div class="flex items-center justify-between px-4 sm:px-6 pt-4 pb-1 text-[11px] font-mono text-slate-400">
-        <div class="flex items-center gap-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 pt-4 pb-1 text-[11px] font-mono text-slate-400">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
           <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400"></span> Flow / INVEST</span>
           <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Passes Gate</span>
           <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Slice (SPIDR)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-400"></span> Governance &amp; Risk</span>
         </div>
         <span class="hidden sm:inline text-slate-500">Click any node to inspect details</span>
       </div>
 
       <!-- Responsive SVG Container -->
       <div class="flex-1 flex items-center justify-center p-2 sm:p-4">
-        <svg id="architecture-svg" viewBox="0 0 1000 660" class="w-full max-w-[1000px] h-auto select-none">
+        <svg id="architecture-svg" viewBox="0 0 1000 845" class="w-full max-w-[1000px] h-auto select-none">
           <defs>
-            <!-- Arrowhead Markers -->
             <marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
             </marker>
@@ -197,6 +178,9 @@
             </marker>
             <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+            </marker>
+            <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#a855f7" />
             </marker>
           </defs>
 
@@ -218,6 +202,13 @@
           <g id="layer-bg-3" class="transition-opacity duration-300">
             <rect x="60" y="410" width="880" height="225" rx="14" fill="#0d1117" fill-opacity="0.72" stroke="#21262d" stroke-width="1.5" />
             <text x="80" y="432" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" letter-spacing="1">LAYER 3 · OUTCOME &amp; SLICING ENGINE (SPIDR)</text>
+          </g>
+
+          <!-- Layer 4 Backdrop: Governance & Risk Control Shield -->
+          <g id="layer-bg-4" class="transition-opacity duration-300">
+            <rect x="60" y="675" width="880" height="150" rx="14" fill="#130f22" fill-opacity="0.78" stroke="#a855f7" stroke-opacity="0.4" stroke-width="1.5" />
+            <text x="80" y="698" fill="#c084fc" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600" letter-spacing="1">LAYER 4 · SPRINT GOVERNANCE, RISK &amp; SCOPE CONTROL</text>
+            <text x="920" y="698" text-anchor="end" fill="#a855f7" font-family="JetBrains Mono, monospace" font-size="10">DELIVERY GUARDRAILS</text>
           </g>
 
           <!-- ==================== CONNECTING ANIMATED SVG PATHS ==================== -->
@@ -242,10 +233,25 @@
           <!-- Teal Curved Loop-Back Arrow from SPIDR back to Layer 2 -->
           <g id="edge-loopback-group">
             <path id="edge-loopback" d="M 92 578 L 36 578 Q 22 578 22 564 L 22 276 Q 22 262 36 262 L 58 262" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow-teal)" class="flow-line" />
-            <!-- Pill label on loop-back line -->
             <g transform="translate(8, 395)">
               <rect x="0" y="0" width="28" height="90" rx="14" fill="#0b1220" stroke="#38bdf8" stroke-width="1.2" />
               <text x="14" y="45" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600" text-anchor="middle" transform="rotate(-90, 14, 45)">5. LOOP BACK</text>
+            </g>
+          </g>
+
+          <!-- Layer 3 (Passes / Sprint Planning) -> Layer 4 (Governance Shield) -->
+          <g id="edge-sprint-gov-group">
+            <path id="edge-sprint-gov" d="M 797 576 L 797 652 Q 797 662 787 662 L 500 662 L 500 673" fill="none" stroke="#a855f7" stroke-width="2.5" marker-end="url(#arrow-purple)" class="flow-line" />
+            <rect x="615" y="649" width="128" height="22" rx="11" fill="#130f22" stroke="#a855f7" stroke-width="1.2" />
+            <text x="679" y="664" text-anchor="middle" fill="#d8b4fe" font-family="JetBrains Mono, monospace" font-size="9" font-weight="600">SPRINT GUARDRAILS</text>
+          </g>
+
+          <!-- Layer 4 (CCB / Scope Shift) -> Loops Back to Layer 1 Intake -->
+          <g id="edge-ccb-intake-group">
+            <path id="edge-ccb-intake" d="M 915 760 L 964 760 Q 978 760 978 746 L 978 95 Q 978 81 964 81 L 705 81" fill="none" stroke="#a855f7" stroke-width="2.3" marker-end="url(#arrow-purple)" class="flow-line-slow" />
+            <g transform="translate(964, 345)">
+              <rect x="0" y="0" width="28" height="148" rx="14" fill="#130f22" stroke="#a855f7" stroke-width="1.2" />
+              <text x="14" y="74" fill="#d8b4fe" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="600" text-anchor="middle" transform="rotate(90, 14, 74)">CCB → BACKLOG INTAKE</text>
             </g>
           </g>
 
@@ -259,7 +265,6 @@
           </g>
 
           <!-- ==================== LAYER 2: 6 INVEST NODES ==================== -->
-          <!-- Row 1 -->
           <g id="node-independent" class="svg-node" data-node="independent">
             <rect class="node-card" x="95" y="200" width="250" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
             <text x="115" y="226" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">I · INDEPENDENT</text>
@@ -281,7 +286,6 @@
             <text x="675" y="259" fill="#64748b" font-size="10">Solves a real problem</text>
           </g>
 
-          <!-- Row 2 -->
           <g id="node-estimable" class="svg-node" data-node="estimable">
             <rect class="node-card" x="95" y="282" width="250" height="68" rx="10" fill="#161b22" stroke="#30363d" stroke-width="1.5" />
             <text x="115" y="308" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">E · ESTIMABLE</text>
@@ -314,14 +318,12 @@
           </g>
 
           <!-- ==================== LAYER 3: AMBER SPIDR BRANCH ==================== -->
-          <!-- Fails Header Pill -->
           <g id="node-spidr-hub" class="svg-node" data-node="spidr">
             <rect class="node-card" x="180" y="458" width="350" height="46" rx="10" fill="#271a0c" stroke="#f59e0b" stroke-opacity="0.8" stroke-width="1.6" />
             <text x="355" y="479" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">⚠ FAILS “SMALL” OR “ESTIMABLE”</text>
             <text x="355" y="495" text-anchor="middle" fill="#fcd34d" font-size="10.5">Decompose using the SPIDR Slicing Engine</text>
           </g>
 
-          <!-- 5 SPIDR Nodes -->
           <g id="node-spikes" class="svg-node" data-node="spikes">
             <rect class="node-card" x="95" y="536" width="98" height="82" rx="9" fill="#161b22" stroke="#f59e0b" stroke-opacity="0.55" stroke-width="1.4" />
             <text x="144" y="560" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono, monospace" font-size="12" font-weight="700">S</text>
@@ -357,11 +359,32 @@
             <text x="568" y="598" text-anchor="middle" fill="#94a3b8" font-size="9.5">Apply Rules</text>
           </g>
 
-          <!-- Loop Back Node Indicator (clickable) -->
-          <g id="node-loopback" class="svg-node" data-node="loopback" class="opacity-90">
+          <g id="node-loopback" class="svg-node" data-node="loopback">
             <rect class="node-card" x="95" y="458" width="66" height="46" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-opacity="0.4" stroke-width="1.2" />
             <text x="128" y="479" text-anchor="middle" fill="#38bdf8" font-size="13">↻</text>
             <text x="128" y="495" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="8.5">RE-CHECK</text>
+          </g>
+
+          <!-- ==================== LAYER 4: 3 GOVERNANCE & RISK NODES ==================== -->
+          <g id="node-risk-early" class="svg-node" data-node="riskEarly">
+            <rect class="node-card" x="85" y="718" width="265" height="86" rx="10" fill="#1c152e" stroke="#a855f7" stroke-opacity="0.65" stroke-width="1.5" />
+            <text x="103" y="743" fill="#c084fc" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">🚨 CALL RISKS OUT EARLY</text>
+            <text x="103" y="764" fill="#e2e8f0" font-size="11.5">Surface blockers &amp; unknowns</text>
+            <text x="103" y="782" fill="#a78bfa" font-family="JetBrains Mono, monospace" font-size="9.8">During refinement — not mid-sprint</text>
+          </g>
+
+          <g id="node-risk-control" class="svg-node" data-node="riskControl">
+            <rect class="node-card" x="368" y="718" width="265" height="86" rx="10" fill="#1c152e" stroke="#a855f7" stroke-opacity="0.65" stroke-width="1.5" />
+            <text x="386" y="743" fill="#c084fc" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">🛡️ PROACTIVE RISK CONTROL</text>
+            <text x="386" y="764" fill="#e2e8f0" font-size="11.5">Mitigate before velocity drops</text>
+            <text x="386" y="782" fill="#a78bfa" font-family="JetBrains Mono, monospace" font-size="9.8">Track owners &amp; contingencies</text>
+          </g>
+
+          <g id="node-ccb" class="svg-node" data-node="ccb">
+            <rect class="node-card" x="651" y="718" width="264" height="86" rx="10" fill="#1c152e" stroke="#a855f7" stroke-opacity="0.65" stroke-width="1.5" />
+            <text x="669" y="743" fill="#c084fc" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">⚖️ SCOPE CONTROL &amp; CCB</text>
+            <text x="669" y="764" fill="#e2e8f0" font-size="11.5">Route mid-stream scope shifts</text>
+            <text x="669" y="782" fill="#a78bfa" font-family="JetBrains Mono, monospace" font-size="9.8">Formal trade-off → back to Intake</text>
           </g>
         </svg>
       </div>
@@ -382,7 +405,6 @@
         <span id="inspector-id-tag" class="text-[11px] font-mono text-slate-500">node::intake</span>
       </div>
 
-      <!-- Dynamic Inspector Body -->
       <div id="inspector-content" class="p-5 flex-1 overflow-y-auto space-y-5">
         <!-- Populated by JavaScript -->
       </div>
@@ -390,38 +412,32 @@
   </main>
 
   <!-- 3. BOTTOM FLOATING WALKTHROUGH CONTROL BAR -->
-  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-[760px]">
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-[780px]">
     <div class="bg-[#0d1117]/95 backdrop-blur-xl border border-borderCrisp rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.65)] px-3 sm:px-4 py-3 flex flex-col gap-2.5">
-      <!-- Progress Bar -->
       <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
-        <div id="walkthrough-progress" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400 transition-all duration-500 ease-out" style="width: 20%;"></div>
+        <div id="walkthrough-progress" class="h-full bg-gradient-to-r from-sky-400 via-emerald-400 via-amber-400 to-purple-400 transition-all duration-500 ease-out" style="width: 16.6%;"></div>
       </div>
 
-      <!-- Controls Row -->
       <div class="flex items-center justify-between gap-2 sm:gap-4">
         <div class="flex items-center gap-1.5 sm:gap-2">
-          <!-- Previous Button -->
           <button id="btn-prev" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-borderCrisp transition flex items-center gap-1">
             <span>←</span>
             <span class="hidden sm:inline">Prev</span>
           </button>
 
-          <!-- Play / Pause Button -->
           <button id="btn-play" class="px-3 sm:px-3.5 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold transition flex items-center gap-1.5 shadow-[0_0_12px_rgba(56,189,248,0.35)]">
             <span id="play-icon">▶</span>
             <span id="play-label">Play</span>
           </button>
 
-          <!-- Next Button -->
           <button id="btn-next" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-borderCrisp transition flex items-center gap-1">
             <span class="hidden sm:inline">Next</span>
             <span>→</span>
           </button>
         </div>
 
-        <!-- Step Label -->
         <div class="flex-1 text-right truncate">
-          <span id="step-counter-text" class="text-xs font-mono text-slate-300">Step 1 / 5: Intake — Large Unrefined Stories</span>
+          <span id="step-counter-text" class="text-xs font-mono text-slate-300">Step 1 / 6: Intake — Large Unrefined Stories</span>
         </div>
       </div>
     </div>
@@ -429,16 +445,15 @@
 
   <!-- APPLICATION LOGIC -->
   <script>
-    // Complete dataset for every node in the architecture graph
     const nodeData = {
       intake: {
         id: 'node::intake',
         badge: 'LAYER 1 · INTAKE',
         badgeColor: 'sky',
         title: 'Raw Epics & Stories',
-        definition: 'Large, unrefined epics or vague feature requests entering the backlog refinery. They are usually too big or ambiguous to estimate accurately or deliver inside a single sprint.',
+        definition: 'Large, unrefined epics or vague feature requests entering the backlog refinery. Aligned through early communication and stakeholder collaboration before estimation.',
         before: 'EPIC: "Build a complete checkout, payment, and invoicing system for global customers."',
-        after: 'Status: Needs INVEST evaluation before entering Sprint Planning.',
+        after: 'Status: Needs INVEST evaluation & stakeholder alignment before Sprint Planning.',
         tip: 'Never drag an unrefined Epic directly into Sprint Planning. Treat intake as raw material waiting to be refined.'
       },
       independent: {
@@ -506,9 +521,9 @@
         badge: 'LAYER 3 · GREEN LIGHT',
         badgeColor: 'emerald',
         title: 'Passes INVEST — Ready for Sprint Planning',
-        definition: 'The story has passed all six quality gate checks. It is small, valuable, estimable, and unambiguously testable—ready to be pulled into a sprint.',
+        definition: 'The story has passed all six quality gate checks. It is small, valuable, estimable, and unambiguously testable—ready to enter the sprint under governance guardrails.',
         before: 'Vague multi-sprint Epic stuck in backlog.',
-        after: '✓ Small, prioritized, estimated story with clear Given/When/Then criteria.',
+        after: '✓ Small, prioritized, estimated story protected by risk & CCB controls.',
         tip: 'Aim to have 1–2 sprints worth of "Ready" stories refined before Sprint Planning begins.'
       },
       spidr: {
@@ -580,64 +595,104 @@
         before: 'Newly sliced child stories assumed to be ready.',
         after: 'Verified small, valuable, estimable, and testable—now cleared for Sprint Planning.',
         tip: 'Quality is a loop, not a one-time checkbox. Keep refining until every slice passes INVEST.'
+      },
+      riskEarly: {
+        id: 'node::gov.riskEarly',
+        badge: 'LAYER 4 · GOVERNANCE',
+        badgeColor: 'purple',
+        title: 'Calling Risks Out Early',
+        definition: 'Calling risks out early during refinement—not mid-sprint. Surface external dependencies, security reviews, and API unknowns before the team commits.',
+        before: 'Sprint Day 7: "We just realized the vendor sandbox credentials aren’t provisioned."',
+        after: 'Refinement: Dependency flagged early, logged in RAID, and resolved before Sprint 1 starts.',
+        tip: 'A 2-minute risk check at the end of every refinement session prevents days of stalled sprint work.'
+      },
+      riskControl: {
+        id: 'node::gov.riskControl',
+        badge: 'LAYER 4 · GOVERNANCE',
+        badgeColor: 'purple',
+        title: 'Proactive Risk Control',
+        definition: 'Proactive risk control to mitigate blockers before they hit velocity. Every flagged risk gets an owner, severity score, and concrete mitigation plan.',
+        before: 'Risks mentioned verbally in standup with no owner or follow-through.',
+        after: 'Tracked in RAID log with mitigation owner, trigger date, and fallback plan.',
+        tip: 'Review top sprint risks during Sprint Planning so the team commits with eyes wide open.'
+      },
+      ccb: {
+        id: 'node::gov.ccb',
+        badge: 'LAYER 4 · GOVERNANCE',
+        badgeColor: 'purple',
+        title: 'Scope Control & Change Control Board (CCB)',
+        definition: 'Scope control & Change Control Board (CCB) to route mid-stream shifts through a formal trade-off decision—then loop approved changes cleanly back to Intake.',
+        before: 'Urgent stakeholder request dropped directly into an active sprint mid-week.',
+        after: 'Routed to CCB: impact on scope, schedule & budget evaluated, then queued into Layer 1 Intake.',
+        tip: 'Saying "yes, let’s run it through CCB to decide what moves out" protects velocity and builds trust.'
       }
     };
 
-    // 5-Step Guided Walkthrough Definition
     const walkthroughSteps = [
       {
         step: 1,
-        label: 'Step 1 / 5: Intake — Large Unrefined Stories',
-        badge: 'STEP 1 / 5 · INTAKE',
+        label: 'Step 1 / 6: Intake — Large Unrefined Stories',
+        badge: 'STEP 1 / 6 · INTAKE',
         badgeClass: 'bg-sky-500/10 border-sky-400/40 text-sky-300',
         activeNodes: ['intake'],
         activeEdges: ['edge-intake-invest'],
         color: 'teal',
         inspectorKey: 'intake',
-        progress: 20
+        progress: 16.6
       },
       {
         step: 2,
-        label: 'Step 2 / 5: INVEST Quality Gate — 6-Point Check',
-        badge: 'STEP 2 / 5 · INVEST',
+        label: 'Step 2 / 6: INVEST Quality Gate — 6-Point Check',
+        badge: 'STEP 2 / 6 · INVEST',
         badgeClass: 'bg-sky-500/10 border-sky-400/40 text-sky-300',
         activeNodes: ['independent', 'negotiable', 'valuable', 'estimable', 'small', 'testable'],
         activeEdges: ['edge-intake-invest'],
         color: 'teal',
         inspectorKey: 'valuable',
-        progress: 40
+        progress: 33.3
       },
       {
         step: 3,
-        label: 'Step 3 / 5: Passes INVEST — Ready for Sprint Planning',
-        badge: 'STEP 3 / 5 · PASSES',
+        label: 'Step 3 / 6: Passes INVEST — Ready for Sprint Planning',
+        badge: 'STEP 3 / 6 · PASSES',
         badgeClass: 'bg-emerald-500/10 border-emerald-400/40 text-emerald-300',
         activeNodes: ['passes'],
         activeEdges: ['edge-invest-pass'],
         color: 'emerald',
         inspectorKey: 'passes',
-        progress: 60
+        progress: 50
       },
       {
         step: 4,
-        label: 'Step 4 / 5: Fails Small/Estimable — SPIDR Slicing Engine',
-        badge: 'STEP 4 / 5 · SPIDR',
+        label: 'Step 4 / 6: Fails Small/Estimable — SPIDR Slicing Engine',
+        badge: 'STEP 4 / 6 · SPIDR',
         badgeClass: 'bg-amber-500/10 border-amber-400/40 text-amber-300',
         activeNodes: ['spidr-hub', 'spikes', 'paths', 'interfaces', 'data', 'rules'],
         activeEdges: ['edge-invest-fail', 'edges-spidr-fanout'],
         color: 'amber',
         inspectorKey: 'spidr',
-        progress: 80
+        progress: 66.6
       },
       {
         step: 5,
-        label: 'Step 5 / 5: Loop Back — Re-check Slices Against INVEST',
-        badge: 'STEP 5 / 5 · LOOP BACK',
+        label: 'Step 5 / 6: Loop Back — Re-check Slices Against INVEST',
+        badge: 'STEP 5 / 6 · LOOP BACK',
         badgeClass: 'bg-sky-500/10 border-sky-400/40 text-sky-300',
         activeNodes: ['loopback', 'independent', 'negotiable', 'valuable', 'estimable', 'small', 'testable'],
         activeEdges: ['edge-loopback-group'],
         color: 'teal',
         inspectorKey: 'loopback',
+        progress: 83.3
+      },
+      {
+        step: 6,
+        label: 'Step 6 / 6: Sprint Governance — Risk Control & CCB Loop',
+        badge: 'STEP 6 / 6 · GOVERNANCE',
+        badgeClass: 'bg-purple-500/15 border-purple-400/45 text-purple-300',
+        activeNodes: ['risk-early', 'risk-control', 'ccb', 'passes', 'intake'],
+        activeEdges: ['edge-sprint-gov-group', 'edge-ccb-intake-group'],
+        color: 'purple',
+        inspectorKey: 'ccb',
         progress: 100
       }
     ];
@@ -646,18 +701,13 @@
     let isPlaying = false;
     let playInterval = null;
 
-    // Helper: Get color classes for badge
     function getBadgeClasses(color) {
-      if (color === 'emerald') {
-        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
-      }
-      if (color === 'amber') {
-        return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
-      }
+      if (color === 'emerald') return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40';
+      if (color === 'amber') return 'bg-amber-500/15 text-amber-300 border-amber-500/40';
+      if (color === 'purple') return 'bg-purple-500/15 text-purple-300 border-purple-500/40';
       return 'bg-sky-500/15 text-sky-300 border-sky-500/40';
     }
 
-    // Render right-side Inspector Panel
     function renderInspector(nodeKey) {
       const data = nodeData[nodeKey];
       if (!data) return;
@@ -675,7 +725,6 @@
             <p class="mt-2 text-sm text-slate-300 leading-relaxed">${data.definition}</p>
           </div>
 
-          <!-- Before -> After Diff View -->
           <div class="rounded-xl border border-borderCrisp overflow-hidden bg-[#0b1220]">
             <div class="px-3.5 py-2 border-b border-borderSubtle bg-[#111827] flex items-center justify-between">
               <span class="text-[11px] font-mono text-slate-400">example.diff</span>
@@ -693,7 +742,6 @@
             </div>
           </div>
 
-          <!-- Quick Tip Box -->
           <div class="p-3.5 rounded-xl bg-slate-800/50 border border-borderCrisp flex gap-3 items-start">
             <span class="text-base leading-none mt-0.5">💡</span>
             <div>
@@ -705,28 +753,33 @@
       `;
     }
 
-    // Highlight active nodes/edges for a walkthrough step
+    const allEdgeIds = [
+      'edge-intake-invest',
+      'edge-invest-pass',
+      'edge-invest-fail',
+      'edges-spidr-fanout',
+      'edge-loopback-group',
+      'edge-sprint-gov-group',
+      'edge-ccb-intake-group'
+    ];
+
     function applyWalkthroughStep(index) {
       currentStepIndex = index;
       const step = walkthroughSteps[index];
 
-      // Update Header Badge
       const headerBadge = document.getElementById('header-step-badge');
       headerBadge.className = `inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-xs font-mono ${step.badgeClass}`;
       headerBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-current animate-pulse"></span><span>${step.badge}</span>`;
 
-      // Update Bottom Progress & Text
       document.getElementById('walkthrough-progress').style.width = `${step.progress}%`;
       document.getElementById('step-counter-text').textContent = step.label;
 
-      // Reset all SVG nodes
       const allNodes = document.querySelectorAll('.svg-node');
       allNodes.forEach(el => {
-        el.classList.remove('node-active-teal', 'node-active-emerald', 'node-active-amber', 'node-dimmed');
+        el.classList.remove('node-active-teal', 'node-active-emerald', 'node-active-amber', 'node-active-purple', 'node-dimmed');
         el.classList.add('node-dimmed');
       });
 
-      // Highlight active nodes for this step
       step.activeNodes.forEach(id => {
         const el = document.getElementById(`node-${id}`);
         if (el) {
@@ -735,24 +788,16 @@
         }
       });
 
-      // Update edges opacity
-      const edgeIds = ['edge-intake-invest', 'edge-invest-pass', 'edge-invest-fail', 'edges-spidr-fanout', 'edge-loopback-group'];
-      edgeIds.forEach(id => {
+      allEdgeIds.forEach(id => {
         const el = document.getElementById(id);
         if (el) {
-          if (step.activeEdges.includes(id)) {
-            el.style.opacity = '1';
-          } else {
-            el.style.opacity = '0.22';
-          }
+          el.style.opacity = step.activeEdges.includes(id) ? '1' : '0.22';
         }
       });
 
-      // Update Inspector
       renderInspector(step.inspectorKey);
     }
 
-    // Manual Node Click Interaction
     function setupNodeClicks() {
       const nodes = document.querySelectorAll('.svg-node');
       nodes.forEach(node => {
@@ -760,22 +805,23 @@
           stopAutoPlay();
           const key = node.getAttribute('data-node');
 
-          // Remove dim from clicked node and highlight it cleanly
           nodes.forEach(n => {
-            n.classList.remove('node-active-teal', 'node-active-emerald', 'node-active-amber');
+            n.classList.remove('node-active-teal', 'node-active-emerald', 'node-active-amber', 'node-active-purple');
             n.classList.add('node-dimmed');
           });
           node.classList.remove('node-dimmed');
 
-          const color = nodeData[key]?.badgeColor === 'emerald'
+          const badgeColor = nodeData[key]?.badgeColor;
+          const color = badgeColor === 'emerald'
             ? 'emerald'
-            : nodeData[key]?.badgeColor === 'amber'
+            : badgeColor === 'amber'
               ? 'amber'
-              : 'teal';
+              : badgeColor === 'purple'
+                ? 'purple'
+                : 'teal';
           node.classList.add(`node-active-${color}`);
 
-          // Restore edges subtly so graph remains readable
-          ['edge-intake-invest', 'edge-invest-pass', 'edge-invest-fail', 'edges-spidr-fanout', 'edge-loopback-group'].forEach(id => {
+          allEdgeIds.forEach(id => {
             const el = document.getElementById(id);
             if (el) el.style.opacity = '0.55';
           });
@@ -785,7 +831,6 @@
       });
     }
 
-    // Auto-play Controls
     function startAutoPlay() {
       isPlaying = true;
       document.getElementById('play-icon').textContent = '⏸';
@@ -806,7 +851,6 @@
       }
     }
 
-    // Wire up buttons
     document.getElementById('btn-play').addEventListener('click', () => {
       if (isPlaying) stopAutoPlay();
       else startAutoPlay();
@@ -827,7 +871,6 @@
       applyWalkthroughStep(0);
     });
 
-    // Keyboard arrow shortcuts
     document.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowRight') {
         stopAutoPlay();
@@ -842,7 +885,6 @@
       }
     });
 
-    // Initialize App on Load
     window.addEventListener('DOMContentLoaded', () => {
       setupNodeClicks();
       applyWalkthroughStep(0);
